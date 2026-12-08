@@ -1,6 +1,6 @@
 # ==========================================
 # Project: Enterprise Sales Intelligence & Genie Agent
-# Description: Creating Gold layer tables in Unity Catalog with rich metadata comments, time-series data, and foreign keys
+# Description: Creating Gold layer tables in Unity Catalog with rich metadata comments and foreign key relationships
 # ==========================================
 
 import pandas as pd
@@ -15,34 +15,32 @@ print("✅ Catalog and schema ready successfully!")
 
 
 # ------------------------------------------
-# Step 2: Create Fact Table with Time-Series Data (Granular Monthly Sales)
+# Step 2: Create Fact Table (Granular Sales Performance Data)
 # ------------------------------------------
-print("⏳ Creating the main Gold Fact Table with time-series data...")
+print("⏳ Creating the main Gold Fact Table...")
 
 sales_data = [
-    # January 2026
-    ("EMEA", "Software", "Direct", 1200000, 450000, "Alice", "2026-01-15", 320),
-    ("EMEA", "Hardware", "Partner", 850000, 310000, "Alice", "2026-01-15", 150),
-    ("AMER", "Software", "Direct", 3400000, 1200000, "Bob", "2026-01-15", 890),
-    ("AMER", "Cloud", "Partner", 2100000, 950000, "Bob", "2026-01-15", 410),
-    ("APAC", "Software", "Direct", 850000, 290000, "Charlie", "2026-01-15", 210),
-    ("APAC", "Cloud", "Partner", 1100000, 480000, "Charlie", "2026-01-15", 300),
-    
-    # February 2026
-    ("EMEA", "Software", "Direct", 1450000, 520000, "Alice", "2026-02-15", 380),
-    ("EMEA", "Cloud", "Partner", 980000, 340000, "Alice", "2026-02-15", 190),
-    ("AMER", "Software", "Direct", 3900000, 1350000, "Bob", "2026-02-15", 950),
-    ("AMER", "Cloud", "Partner", 2400000, 1020000, "Bob", "2026-02-15", 460),
-    ("APAC", "Software", "Direct", 920000, 310000, "Charlie", "2026-02-15", 240),
-    ("APAC", "Hardware", "Partner", 780000, 270000, "Charlie", "2026-02-15", 160),
-
-    # March 2026
-    ("EMEA", "Software", "Direct", 1600000, 580000, "Alice", "2026-03-15", 420),
-    ("EMEA", "Hardware", "Partner", 910000, 330000, "Alice", "2026-03-15", 170),
-    ("AMER", "Software", "Direct", 4200000, 1450000, "Bob", "2026-03-15", 1020),
-    ("AMER", "Cloud", "Partner", 2650000, 1100000, "Bob", "2026-03-15", 510),
-    ("APAC", "Software", "Direct", 1050000, 350000, "Charlie", "2026-03-15", 280),
-    ("APAC", "Cloud", "Partner", 1300000, 520000, "Charlie", "2026-03-15", 340)
+    # --- January 2026 ---
+    ("EMEA", "Software", "Direct",  1200000,  450000, "Alice",   "2026-01-15", 320),
+    ("EMEA", "Hardware", "Partner",  850000,  310000, "Alice",   "2026-01-15", 150),
+    ("AMER", "Software", "Direct",  3400000, 1200000, "Bob",     "2026-01-15", 890),
+    ("AMER", "Cloud",    "Partner", 2100000,  950000, "Bob",     "2026-01-15", 410),
+    ("APAC", "Software", "Direct",   850000,  290000, "Charlie", "2026-01-15", 210),
+    ("APAC", "Cloud",    "Partner", 1100000,  480000, "Charlie", "2026-01-15", 300),
+    # --- February 2026 ---
+    ("EMEA", "Software", "Direct",  1400000,  520000, "Alice",   "2026-02-15", 360),
+    ("EMEA", "Hardware", "Partner", 1050000,  400000, "Alice",   "2026-02-15", 180),
+    ("AMER", "Software", "Direct",  3800000, 1350000, "Bob",     "2026-02-15", 960),
+    ("AMER", "Cloud",    "Partner", 2500000, 1150000, "Bob",     "2026-02-15", 470),
+    ("APAC", "Software", "Direct",   750000,  270000, "Charlie", "2026-02-15", 190),
+    ("APAC", "Cloud",    "Partner",  950000,  430000, "Charlie", "2026-02-15", 260),
+    # --- March 2026 ---
+    ("EMEA", "Software", "Direct",  1450000,  540000, "Alice",   "2026-03-15", 370),
+    ("EMEA", "Hardware", "Partner", 1050000,  410000, "Alice",   "2026-03-15", 175),
+    ("AMER", "Software", "Direct",  4100000, 1450000, "Bob",     "2026-03-15", 1010),
+    ("AMER", "Cloud",    "Partner", 2800000, 1300000, "Bob",     "2026-03-15", 520),
+    ("APAC", "Software", "Direct",  1000000,  350000, "Charlie", "2026-03-15", 240),
+    ("APAC", "Cloud",    "Partner", 1350000,  600000, "Charlie", "2026-03-15", 350),
 ]
 
 sales_columns = [
@@ -52,30 +50,31 @@ sales_columns = [
 ]
 
 df_sales = pd.DataFrame(sales_data, columns=sales_columns)
+df_sales["report_date"] = pd.to_datetime(df_sales["report_date"]).dt.date
 spark_sales_df = spark.createDataFrame(df_sales)
 
 fact_table_name = "enterprise_catalog.gold_layer.gold_sales_performance"
 spark_sales_df.write.mode("overwrite").saveAsTable(fact_table_name)
-print(f"✅ Fact table with time-series data successfully saved to: {fact_table_name}")
+print(f"✅ Fact table successfully saved to: {fact_table_name}")
 
 
 # ------------------------------------------
-# Step 3: Add Detailed Metadata Comments to Fact Table
+# Step 3: Add Detailed Metadata Comments to Fact Table (Critical for Genie Agent)
 # ------------------------------------------
 print("⏳ Adding metadata comments to the Fact Table...")
 
 spark.sql(f"""
 COMMENT ON TABLE {fact_table_name} IS 
-'This Gold table contains aggregated regional sales performance, revenues, costs, and transaction metrics broken down by product category and sales channel over time. Use this table for time-series trend analysis, revenue growth, and regional comparisons.';
+'This Gold table contains aggregated regional sales performance, revenues, costs, and transaction metrics broken down by product category and sales channel. Use this table for all business queries regarding sales, revenue, profits, and regional managers.';
 """)
 
 spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN region COMMENT 'The global sales region. Valid values: EMEA, AMER, APAC. Foreign key to dim_regions.region_code.';")
 spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN product_category COMMENT 'The category of the product sold. Examples: Software, Hardware, Cloud.';")
 spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN sales_channel COMMENT 'The channel through which the sale was made. Values: Direct, Partner.';")
-spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN total_revenue COMMENT 'Total gross revenue in USD. Use this column for calculating total sales volume and revenue trends.';")
+spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN total_revenue COMMENT 'Total gross revenue in USD. Use this column for calculating total sales volume.';")
 spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN total_cost COMMENT 'Total operational and COGS cost in USD associated with the revenue.';")
 spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN region_manager COMMENT 'The name of the executive manager responsible for the region (Alice, Bob, Charlie).';")
-spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN report_date COMMENT 'The date of the sales report aggregation in YYYY-MM-DD format. Essential for time-series and monthly trend charts.';")
+spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN report_date COMMENT 'The date of the sales report aggregation (YYYY-MM-DD format).';")
 spark.sql(f"ALTER TABLE {fact_table_name} ALTER COLUMN total_transactions COMMENT 'The absolute count of completed customer transactions.';")
 
 
@@ -110,9 +109,8 @@ COMMENT ON TABLE {dim_table_name} IS
 """)
 
 spark.sql(f"ALTER TABLE {dim_table_name} ALTER COLUMN region_code COMMENT 'The unique region identifier (EMEA, AMER, APAC). Primary key / Foreign key to gold_sales_performance.region.';")
-spark.sql(f"ALTER TABLE {dim_table_name} ALTER MANAGER_NAME COMMENT 'Full name of the regional executive manager.'") # תיקון תחבירי קטן
 spark.sql(f"ALTER TABLE {dim_table_name} ALTER COLUMN manager_name COMMENT 'Full name of the regional executive manager.';")
 spark.sql(f"ALTER TABLE {dim_table_name} ALTER COLUMN hq_location COMMENT 'The headquarters office location for the region.';")
 spark.sql(f"ALTER TABLE {dim_table_name} ALTER COLUMN region_description COMMENT 'Geographical scope description of the region.';")
 
-print("🎉 Time-series data, tables, and metadata have been successfully created and configured in Unity Catalog!")
+print("🎉 All tables, metadata, and relationships have been successfully created and configured in Unity Catalog!")
